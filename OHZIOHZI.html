@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Te amo mi solecito</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+      font-family: monospace;
+    }
+    canvas {
+      display: block;
+    }
+    #btn-musica {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255, 20, 147, 0.2);
+      color: #ff69b4;
+      border: 1px solid #ff69b4;
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 14px;
+      z-index: 10;
+      transition: background 0.3s;
+    }
+    #btn-musica:hover {
+      background: rgba(255, 20, 147, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+<audio id="musica" loop>
+  <source src="Cigarettes After Sex - You're the Only Good Thing in My Life.mp3" type="audio/mpeg">
+</audio>
+
+<button id="btn-musica">🎵 Dale Play ;3</button>
+
+<canvas id="matrix"></canvas>
+
+<script>
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const fontSize = 25;
+const cols = 10;
+let spacing = canvas.width / cols;
+const trailLength = 30;
+
+// Posición vertical de cada columna
+const drops = Array.from({ length: cols }, () => Math.random() * canvas.height / fontSize);
+
+// Todas las columnas empiezan diciendo "Te Amo"
+const textoColumna = Array.from({ length: cols }, () => "Te Amo");
+
+let heartbeat = 0;
+let hearts = [];
+
+function draw() {
+  // Limpieza del fondo para que el rastro sea nítido y no queden letras viejas
+  ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.font = fontSize + "px monospace";
+  ctx.textAlign = "left";
+
+  for (let i = 0; i < cols; i++) {
+    const x = i * spacing + spacing / 40;
+    const y = drops[i] * fontSize;
+    const texto = textoColumna[i];
+
+    // Color un poco más claro cuando la columna es "Ñañaña"
+    ctx.fillStyle = texto === "Ñañaña" ? "#ffb6c1" : "#ff69b4";
+
+    for (let j = 0; j < trailLength; j++) {
+      const yy = y - j * fontSize;
+      if (yy > 0 && yy < canvas.height) {
+        ctx.fillText(texto, x, yy);
+      }
+    }
+
+    drops[i] += 1;
+
+    // Al terminar la columna: 40% de probabilidad de que siga "Ñañaña" tras un "Te Amo"
+    if (y > canvas.height + fontSize * trailLength) {
+      drops[i] = 0;
+      if (textoColumna[i] === "Te Amo") {
+        textoColumna[i] = Math.random() < 0.4 ? "Ñañaña" : "Te Amo";
+      } else {
+        textoColumna[i] = "Te Amo";
+      }
+    }
+  }
+
+  // Texto central palpitante
+  heartbeat += 0.1;
+  let scale = 1 + 0.05 * Math.sin(heartbeat);
+  ctx.save();
+  ctx.shadowColor = "#ff69b4";
+  ctx.shadowBlur = 15;
+  ctx.fillStyle = "#ff1493";
+  ctx.font = `${60 * scale}px monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Ete Oshito Te ama Muzhooooteeee", canvas.width / 2, canvas.height / 2);
+  ctx.restore();
+
+  // Corazones al hacer clic
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const heart = hearts[i];
+    ctx.save();
+    ctx.globalAlpha = 1 - heart.life / 30;
+    ctx.font = "160px serif";
+    ctx.fillStyle = "#ff69b4";
+    ctx.shadowColor = "#ff1493";
+    ctx.shadowBlur = 10;
+    ctx.textAlign = "center";
+    ctx.fillText("❤", heart.x, heart.y);
+    ctx.restore();
+    heart.x += heart.vx;
+    heart.y += heart.vy;
+    heart.life++;
+    if (heart.life > 30) hearts.splice(i, 1);
+  }
+}
+
+// Control de la música
+const musica = document.getElementById("musica");
+const btnMusica = document.getElementById("btn-musica");
+let musicaIniciada = false;
+
+function alternarMusica() {
+  if (musica.paused) {
+    musica.play().then(() => {
+      btnMusica.textContent = "⏸ Pausar música";
+      musicaIniciada = true;
+    }).catch(() => {});
+  } else {
+    musica.pause();
+    btnMusica.textContent = "🎵 Reproducir música";
+  }
+}
+
+btnMusica.addEventListener("click", (e) => {
+  e.stopPropagation();
+  alternarMusica();
+});
+
+canvas.addEventListener("click", e => {
+  if (!musicaIniciada && musica.paused) {
+    alternarMusica();
+  }
+  hearts.push({
+    x: e.clientX,
+    y: e.clientY,
+    vx: (Math.random() - 0.5) * 4,
+    vy: (Math.random() - 0.5) * 4,
+    life: 0
+  });
+});
+
+setInterval(draw, 50);
+
+window.addEventListener("resize", () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  spacing = canvas.width / cols;
+});
+</script>
+</body>
+</html>
